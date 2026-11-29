@@ -11,22 +11,22 @@ def retrieve_financial_context(query: str, ticker: str = None, top_k: int = 5) -
     """
     logger.info(f"Retrieving context for query: '{query}' (Ticker filter: {ticker})")
     
-    vectorstore = get_vectorstore()
-    
-    # Configure retriever with metadata filtering if ticker is provided
-    search_kwargs = {"k": top_k}
-    if ticker:
-        search_kwargs["filter"] = {"ticker": ticker.upper()}
-        
-    retriever = vectorstore.as_retriever(
-        search_type="similarity",
-        search_kwargs=search_kwargs
-    )
-    
     try:
+        vectorstore = get_vectorstore()
+    
+        # Configure retriever with metadata filtering if ticker is provided
+        search_kwargs = {"k": top_k}
+        if ticker:
+            search_kwargs["filter"] = {"ticker": ticker.upper()}
+        
+        retriever = vectorstore.as_retriever(
+            search_type="similarity",
+            search_kwargs=search_kwargs
+        )
+    
         results = retriever.invoke(query)
     except Exception as e:
-        logger.warning(f"ChromaDB retrieval failed (is the DB empty?): {e}")
+        logger.warning("ChromaDB retrieval unavailable (%s)", type(e).__name__)
         return "No local RAG context available.", []
     
     if not results:
