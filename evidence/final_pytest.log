@@ -1,13 +1,13 @@
-........................................................................ [ 92%]
-......                                                                   [100%]
-============================== warnings summary ===============================
-test_agent.py::test_graph_transition_order_and_sources
-  D:\Project\MultiLLMProject\Ai-orchestration-agent-\benchmarks\.deps\starlette\formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
-    import multipart
-
-test_agent.py::test_graph_transition_order_and_sources
-  D:\Project\MultiLLMProject\Ai-orchestration-agent-\backend\app\tools\rag\pdf_parser.py:4: DeprecationWarning: `langchain-community` is being sunset and is no longer actively maintained. See https://github.com/langchain-ai/langchain-community/issues/674 for details and migration guidance toward standalone integration packages.
-    from langchain_community.document_loaders import PyMuPDFLoader
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-78 passed, 2 warnings in 86.10s (0:01:26)
+........................................................................ [ 92%]
+......                                                                   [100%]
+============================== warnings summary ===============================
+test_agent.py::test_graph_transition_order_and_sources
+  D:\Project\MultiLLMProject\Ai-orchestration-agent-\benchmarks\.deps\starlette\formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+test_agent.py::test_graph_transition_order_and_sources
+  D:\Project\MultiLLMProject\Ai-orchestration-agent-\backend\app\tools\rag\pdf_parser.py:4: DeprecationWarning: `langchain-community` is being sunset and is no longer actively maintained. See https://github.com/langchain-ai/langchain-community/issues/674 for details and migration guidance toward standalone integration packages.
+    from langchain_community.document_loaders import PyMuPDFLoader
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+78 passed, 2 warnings in 86.10s (0:01:26)
