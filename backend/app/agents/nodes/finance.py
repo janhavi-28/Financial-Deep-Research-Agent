@@ -32,30 +32,8 @@ async def finance_node(state: ResearchState) -> Dict[str, Any]:
     if final_ticker != "NONE":
         logger.info(f"Extracting deterministic financial data for {final_ticker}...")
         
-        # Indian ticker detection logic
-        indian_keywords = ["india", "indian", "nse", "bse", "nifty", "sensex"]
-        indian_sectors = ["Banking", "IT", "Pharma", "FMCG", "Auto"]
-        
-        query_lower = query.lower()
-        is_indian_context = any(kw in query_lower for kw in indian_keywords) or (sector in indian_sectors)
-        
-        info = None
         try:
-            if not (final_ticker.endswith(".NS") or final_ticker.endswith(".BO")) and is_indian_context:
-                logger.info(f"Indian context detected. Trying {final_ticker}.NS first...")
-                info = get_company_info(f"{final_ticker}.NS")
-                if info:
-                    final_ticker = f"{final_ticker}.NS"
-                else:
-                    logger.info(f"{final_ticker}.NS failed, trying {final_ticker}.BO...")
-                    info = get_company_info(f"{final_ticker}.BO")
-                    if info:
-                        final_ticker = f"{final_ticker}.BO"
-            
-            # If still no info or not Indian context, try the original ticker
-            if not info:
-                info = get_company_info(final_ticker)
-
+            info = get_company_info(final_ticker)
             numeric_keys = ("marketCap", "forwardPE", "trailingPE", "profitMargins", "fiftyTwoWeekHigh", "fiftyTwoWeekLow", "dividendYield", "revenueGrowth")
             import math
             if not isinstance(info, dict) or "error" in info or not any(info.get(k) is not None for k in numeric_keys):

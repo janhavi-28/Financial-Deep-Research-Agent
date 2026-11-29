@@ -12,7 +12,6 @@ def test_router_failures_stop_graph(env, error):
     assert state['current_research_step'] == 'router_failed'
     env.llm.gemini_client.ainvoke.assert_not_called()
 
-@pytest.mark.xfail(raises=AssertionError, reason='Caught provider failure is returned as API status success')
 def test_invalid_key_not_reported_as_success(client, env):
     env.llm.gemini_client.ainvoke_structured.side_effect = RuntimeError('401 invalid fixture key')
     assert client.post('/api/v1/research/', json={'query':'Research Apple'}).json()['status'] == 'error'
@@ -51,7 +50,6 @@ def test_finance_timeout_is_preserved(env, monkeypatch):
     monkeypatch.setattr(finance,'get_company_info', Mock(side_effect=TimeoutError('fixture timeout')))
     assert 'error' in asyncio.run(finance.finance_node({'company_symbol':'AAPL'}))['financial_data']
 
-@pytest.mark.xfail(raises=AssertionError, reason='Truthy error dictionaries from market_data are mistaken for valid data')
 def test_finance_error_dictionary_is_preserved(env, monkeypatch):
     from app.agents.nodes import finance
     monkeypatch.setattr(finance,'get_company_info', lambda _: {'error':'fixture timeout'})
@@ -68,7 +66,6 @@ def test_rag_query_failure_fallback(env):
     env.store.as_retriever.return_value.invoke.side_effect = TimeoutError('fixture')
     assert env.retriever.retrieve_financial_context('query') == ('No local RAG context available.', [])
 
-@pytest.mark.xfail(raises=RuntimeError, reason='Vectorstore initialization errors occur outside retrieval try/except')
 def test_rag_initialization_failure_fallback(env, monkeypatch):
     monkeypatch.setattr(env.retriever,'get_vectorstore',Mock(side_effect=RuntimeError('fixture DB unavailable')))
     assert env.retriever.retrieve_financial_context('query')[1] == []
@@ -127,7 +124,6 @@ def test_real_search_adapter_retries_malformed_response(env):
         asyncio.run(operation(tool,'fixture'))
     assert tool.client.search.await_count == 3
 
-@pytest.mark.xfail(raises=AssertionError, reason='Sector heuristic incorrectly tries Indian suffixes for US IT companies')
 def test_us_it_company_keeps_us_ticker(env):
     from app.agents.nodes.finance import finance_node
     assert asyncio.run(finance_node({'company_symbol':'MSFT','sector_classification':'IT'}))['ticker'] == 'MSFT'
