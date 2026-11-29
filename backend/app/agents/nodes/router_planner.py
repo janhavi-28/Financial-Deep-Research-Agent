@@ -72,11 +72,11 @@ Return structured output only.
             }
             
     except Exception as e:
-        logger.error(f"Router/Planner failed: {e}")
+        logger.error("Router/Planner failed (%s)", type(e).__name__)
         return {
             "sector_classification": "Rejected",
             "extracted_ticker": "NONE",
             "next_search_queries": [],
-            "final_report": f"Failed to analyze query due to backend error: {str(e)}\n\nThis usually means your Gemini API keys are exhausted. Please wait for the quota to reset.",
+            "final_report": "Research provider unavailable.",
             "current_research_step": "router_failed"
         }

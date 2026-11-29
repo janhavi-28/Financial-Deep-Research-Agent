@@ -59,8 +59,8 @@ Available Sources Context:
         if isinstance(final_report, list):
             final_report = " ".join([str(item.get("text", item)) if isinstance(item, dict) else str(item) for item in final_report])
     except Exception as e:
-        logger.error(f"Report generation failed: {e}")
-        final_report = f"Failed to generate final report: {e}"
+        logger.error("Report generation failed (%s)", type(e).__name__)
+        final_report = "Failed to generate final report."
 
     logger.info("Report generation complete.")
     

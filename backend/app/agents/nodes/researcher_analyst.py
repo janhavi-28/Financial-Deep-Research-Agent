@@ -42,7 +42,7 @@ async def researcher_analyst_node(state: ResearchState) -> Dict[str, Any]:
                     search_history.append({"query": next_queries[idx], "url": r.url})
                     raw_search_data += f"\nSource: {r.url}\nContent: {r.content}\n"
     except Exception as e:
-        logger.error(f"Search failed: {e}")
+        logger.error("Search failed (%s)", type(e).__name__)
         raw_search_data = "Web search failed."
 
     # 3. LLM Synthesis
@@ -84,8 +84,8 @@ Keep total output under 600 words. Use real numbers where available.
         if isinstance(synthesis, list):
             synthesis = " ".join([str(item.get("text", item)) if isinstance(item, dict) else str(item) for item in synthesis])
     except Exception as e:
-        logger.error(f"Analyst failed: {e}")
-        synthesis = f"Failed to generate analysis: {e}"
+        logger.error("Analyst failed (%s)", type(e).__name__)
+        synthesis = "Failed to generate analysis."
 
     return {
         "search_history": search_history,

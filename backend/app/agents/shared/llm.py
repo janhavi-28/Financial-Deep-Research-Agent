@@ -96,7 +96,7 @@ class GeminiLLMClientRotator:
                     self._mark_exhausted(idx, delay)
                     logger.info(f"Key #{idx+1} quota hit. Rotating to next key instantly...")
                     continue
-                logger.error(f"Non-quota error on Key #{idx+1}: {err[:120]}")
+                logger.error("Provider request failed (%s)", type(e).__name__)
                 raise
         raise RuntimeError("All API keys exhausted after maximum rotation attempts.")
 
@@ -118,7 +118,7 @@ class GeminiLLMClientRotator:
                     self._mark_exhausted(idx, delay)
                     logger.info(f"Key #{idx+1} quota hit. Rotating to next key instantly...")
                     continue
-                logger.error(f"Non-quota error on Key #{idx+1}: {err[:120]}")
+                logger.error("Provider request failed (%s)", type(e).__name__)
                 raise
         raise RuntimeError("All API keys exhausted after maximum rotation attempts.")
 
