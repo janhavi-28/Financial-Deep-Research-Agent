@@ -19,9 +19,9 @@ def extract_key_ratios(ticker_symbol: str) -> Dict[str, Optional[float]]:
             "PEG_Ratio": info.get("pegRatio"),
             "Price_to_Book": info.get("priceToBook"),
             "Debt_to_Equity": info.get("debtToEquity"),
-            "Return_on_Equity": info.get("returnOnEquity", 0) * 100 if info.get("returnOnEquity") else None,
-            "Profit_Margin": info.get("profitMargins", 0) * 100 if info.get("profitMargins") else None,
-            "Operating_Margin": info.get("operatingMargins", 0) * 100 if info.get("operatingMargins") else None,
+            "Return_on_Equity": info.get("returnOnEquity", 0) * 100 if info.get("returnOnEquity") is not None else None,
+            "Profit_Margin": info.get("profitMargins", 0) * 100 if info.get("profitMargins") is not None else None,
+            "Operating_Margin": info.get("operatingMargins", 0) * 100 if info.get("operatingMargins") is not None else None,
             "EBITDA": info.get("ebitda")
         }
     except Exception as e:

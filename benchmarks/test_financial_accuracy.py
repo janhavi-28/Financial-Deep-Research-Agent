@@ -38,13 +38,11 @@ def test_finance_explicit_ticker_priority(env, monkeypatch):
     result = asyncio.run(finance.finance_node({'company_symbol':'msft','extracted_ticker':'AAPL'}))
     assert calls == ['MSFT'] and result['financial_data']['trailingPE'] == 20
 
-@pytest.mark.xfail(raises=AssertionError, reason='market_data adapter drops valuation and profitability fields consumed by finance node')
 def test_market_adapter_retains_financial_metrics(env):
     from app.agents.nodes.finance import finance_node
     result = asyncio.run(finance_node({'company_symbol':'AAPL'}))
     assert result['financial_data']['trailingPE'] == 20
 
-@pytest.mark.xfail(raises=AssertionError, reason='Zero profit margin is incorrectly converted to missing data')
 def test_zero_margin_is_valid(env, monkeypatch):
     from app.tools.finance import ratios
     monkeypatch.setattr(ratios.yf,'Ticker',lambda _: SimpleNamespace(info={'profitMargins':0}))
