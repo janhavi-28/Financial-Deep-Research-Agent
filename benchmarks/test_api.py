@@ -32,7 +32,6 @@ def test_uncaught_graph_failure(client, monkeypatch):
     monkeypatch.setattr(research.research_graph, 'ainvoke', AsyncMock(side_effect=TimeoutError('fixture timeout')))
     assert client.post('/api/v1/research/', json={'query': 'Research Apple'}).json()['status'] == 'error'
 
-@pytest.mark.xfail(raises=AssertionError, reason='API declares success even when graph contains no report')
 def test_missing_report_not_success(client, monkeypatch):
     from app.api.routes import research
     monkeypatch.setattr(research.research_graph, 'ainvoke', AsyncMock(return_value={}))
