@@ -1,3 +1,5 @@
+> Historical benchmark (21 November 2026). The seven defects below were subsequently fixed; see [current verification](../BENCHMARK_REPORT.md) and [fix report](../BUG_FIX_REPORT.md). Performance was not remeasured for the revised source.
+
 # Financial Research Agent Benchmark Report
 
 Evidence timestamp: 2026-11-20T19:39:08.717893+00:00. User-facing date: 21 November 2026 (Asia/Calcutta).
