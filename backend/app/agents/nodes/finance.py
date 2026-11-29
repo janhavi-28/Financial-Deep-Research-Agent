@@ -56,6 +56,13 @@ async def finance_node(state: ResearchState) -> Dict[str, Any]:
             if not info:
                 info = get_company_info(final_ticker)
 
+            numeric_keys = ("marketCap", "forwardPE", "trailingPE", "profitMargins", "fiftyTwoWeekHigh", "fiftyTwoWeekLow", "dividendYield", "revenueGrowth")
+            import math
+            if not isinstance(info, dict) or "error" in info or not any(info.get(k) is not None for k in numeric_keys):
+                raise ValueError("Missing or invalid financial record")
+            if any(info.get(k) is not None and (isinstance(info[k], bool) or not isinstance(info[k], (int, float)) or not math.isfinite(info[k])) for k in numeric_keys):
+                raise ValueError("Invalid financial metric")
+
             if info:
                 financial_data = {
                     "marketCap": info.get("marketCap"),
