@@ -1,426 +1,307 @@
-# Financial Deep Research Agent 🤖📊
+# Financial Deep Research Agent
 
-> A multi-agent AI system that orchestrates a full LangGraph pipeline — from query routing to investor-grade financial report generation — powered by Gemini 2.5 Flash, Tavily, and yfinance.
+A Python financial research application that combines Gemini, web search, Yahoo Finance data and uploaded PDF context through a four-node LangGraph workflow. FastAPI serves research and document endpoints; Streamlit provides the user interface.
 
-![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
-![LangGraph](https://img.shields.io/badge/LangGraph-0.2+-orange)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.32-red?logo=streamlit&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green)
+**Verified offline reliability:** 78 passing tests, no failures or expected failures. These results measure automated behavior with mocked providers, not financial accuracy or production reliability. See the [verification report](BENCHMARK_REPORT.md).
 
----
+## Problem statement
 
-## 🚀 Overview
+Company research requires reconciling market data, web reporting and financial documents. This project organizes those inputs into a structured research report, while making missing data and provider failures explicit. Reports remain subject to source review and independent financial verification.
 
-The **Financial Deep Research Agent** is a full-stack AI application that accepts a plain-English financial query (e.g., *"Analyze HDFC Bank's competitive position in Indian private banking"*) and returns a structured, Wall Street–style research report with 10 canonical sections. It rejects non-financial queries at the router stage, classifies the sector, builds a research plan, runs parallelized web searches, reflects on gaps, extracts live market data from Yahoo Finance, cross-references qualitative and quantitative findings, and writes the final report — all in a single API call.
+## Key features
 
-The system solves the core problem of free-tier LLM rate limits by implementing a `GeminiLLMClientRotator` that manages up to 6 Gemini API keys, instantly rotating to the next key on a `429 RESOURCE_EXHAUSTED` error instead of waiting. It is aimed at retail investors, financial analysts, and developers building AI-native fintech tools.
+- Structured finance-query routing, ticker extraction and search planning.
+- Concurrent Tavily searches combined with validated Yahoo Finance metrics.
+- Local PDF ingestion, embeddings and ticker-filtered retrieval.
+- Six-section Markdown reports with collected source references.
+- Report structure validation, provider error handling and RAG fallbacks.
+- An offline Pytest suite with API, workflow, calculation and reliability regressions.
 
----
+## System architecture
 
-## ✨ Features
+The Streamlit client calls FastAPI, which invokes a compiled LangGraph once per research request. Gemini handles routing, analysis and report writing. Python nodes call Tavily, yfinance and the local retrieval layer directly.
 
-### Query Routing & Planning
-- **Sector Classification Router** — uses `SectorClassification` Pydantic schema to determine if the query is finance-related and classify the sector (IT, Pharma, Banking, etc.) with a confidence score; non-finance queries are rejected immediately with a polite message
-- **Structured Research Planner** — generates a `ResearchPlan` with 2 specific tasks across four axes: market overview, competitor analysis, financial metrics, and risk identification
+Primary sources: [graph](backend/app/graph/workflow.py), [state](backend/app/state/research_state.py), [research route](backend/app/api/routes/research.py).
 
-### Iterative Research Loop
-- **Concurrent Web Search** — `researcher_node` fires up to 3 parallel Tavily searches per iteration using `asyncio.gather`, collecting raw web findings
-- **Reflection Agent** — `reflection_node` evaluates findings against the plan and outputs `ReflectionOutput` with a confidence score, missing information analysis, and up to 3 next search queries; the loop is capped at 1 iteration by design to prevent rate-limit spirals on free tiers
+### LangGraph workflow
 
-### Quantitative Finance Layer
-- **Live yfinance Data** — `finance_node` auto-extracts the ticker symbol via LLM, then fetches current price, market cap, income statements, balance sheet, and cash flow from Yahoo Finance
-- **Computed Metrics** — `calculations.py` computes 50-day and 200-day SMAs from historical price data; `calculate_yoy_growth` computes year-over-year revenue growth from the income statement
-- **Key Ratios** — `ratios.py` extracts Trailing PE, Forward PE, PEG Ratio, Price-to-Book, Debt-to-Equity, ROE, Profit Margin, Operating Margin, and EBITDA directly from yfinance's `info` dict
+```mermaid
+flowchart TD
+    Request[Research request] --> Router[router_planner]
+    Router -->|Finance query| Finance[finance]
+    Router -->|Rejected or routing failure| End[END]
+    Finance --> Analyst[researcher_analyst]
+    Analyst --> Reporter[reporter]
+    Reporter --> End
+    End --> Validation[API report validation]
+    Validation -->|Valid report| Success[HTTP 200 JSON]
+    Validation -->|Missing, incomplete or failed| Error[HTTP 502 JSON]
+```
 
-### Analysis & Reporting
-- **Analyst Node** — cross-references qualitative web findings with hard quantitative numbers, explicitly flagging discrepancies between the web narrative and the financial data
-- **Reporter Node** — synthesizes all context into a 10-section Markdown report (Executive Summary → Sources) following a strict Wall Street analyst prompt; explicitly instructs the LLM to write "Data not available" rather than hallucinate
+There is no iterative research or reflection loop in the active graph. Legacy fields such as `iteration_count` and `reflection_output` remain in the state type but do not create additional transitions. State carries the query, explicit/extracted ticker, financial data, search history, findings and final report; several list fields use additive reducers.
 
-### RAG / Document Intelligence
-- **PDF Ingestion** — users can upload 10-Ks and Annual Reports via the Streamlit sidebar; `pdf_parser.py` chunks the document and `vectorstore.py` stores embeddings in a local ChromaDB instance under `chroma_db/`
-- **Local Embeddings** — uses `all-MiniLM-L6-v2` via `HuggingFaceEmbeddings` as a singleton to avoid repeated model loads; runs entirely locally with no additional API calls
+### Agent responsibilities
 
-### API Key Rotation
-- **`GeminiLLMClientRotator`** — a smart singleton LLM client that accepts up to 6 `GOOGLE_API_KEY_*` values, tries them in priority order (Key 1 always preferred), marks a key as exhausted for 60 seconds on a 429 error, and picks up from the exact retry-delay hint embedded in the error message
-
-### Frontend
-- **Streamlit Chat UI** (`frontend/app.py`) — a wide-layout chat interface with a sidebar for optional ticker input, a PDF upload + ChromaDB ingestion button, a backend health indicator, and a persistent `st.session_state` chat history
-
----
-
-## 🛠️ Tech Stack
-
-### Backend
-
-| Technology | Purpose |
+| Node | Responsibility |
 |---|---|
-| FastAPI 0.115+ | REST API framework; hosts `/api/v1/research/` and `/api/v1/documents/upload` |
-| Uvicorn | ASGI server to run the FastAPI app |
-| LangGraph 0.2+ | Directed graph runtime for multi-agent state orchestration |
-| LangChain Core 0.3+ | Message types, structured output, and tool interfaces |
-| `langchain-google-genai` | Gemini 2.5 Flash client with structured output support |
-| `tavily-python` | Web search API with per-result title, URL, and content |
-| yfinance 0.2.37 | Live and historical market data from Yahoo Finance |
-| Pydantic 2.6 | Typed state schemas, structured LLM output validation |
-| `pydantic-settings` | `.env` file loading into the `Settings` config object |
-| Tenacity | Retry logic utilities |
+| `router_planner` | Classify finance relevance and sector, extract a ticker, and request four search queries using structured Gemini output. The schema does not enforce a four-query count. |
+| `finance` | Prefer the explicit company symbol, otherwise use the extracted ticker; fetch and validate financial metrics. Preserve exchange suffixes rather than guessing them. |
+| `researcher_analyst` | Retrieve PDF context, execute searches concurrently, collect references and synthesize findings with Gemini. |
+| `reporter` | Generate Markdown from findings and deduplicated source references. |
 
-### Frontend
+### Report generation
 
-| Technology | Purpose |
+The reporter requests these six headings:
+
+1. Executive Summary
+2. Financial Metrics
+3. Competitive Position
+4. Key Risks
+5. Opportunities & Outlook
+6. Sources
+
+The prompt requests 3–5 bullets per section and fewer than 800 words. The API checks for each numbered heading with a nonempty body and rejects final steps ending in `failed`. It does not enforce every prompt instruction, verify claims or validate source reachability.
+
+## RAG pipeline
+
+1. Upload a `.pdf` with a ticker through the document endpoint.
+2. `PyMuPDFLoader` extracts text; `RecursiveCharacterTextSplitter` creates 1,500-character chunks with 300-character overlap.
+3. Chunks retain page metadata and receive uppercase ticker and source filename metadata.
+4. `HuggingFaceEmbeddings` uses `all-MiniLM-L6-v2`; documents are inserted into Chroma in batches of 100.
+5. Similarity retrieval defaults to five chunks, filtering by ticker when provided. Returned passages include filename/page references.
+
+The collection is `financial_reports`, persisted under `backend/chroma_db/`. Embeddings and vectorstore instances are initialized lazily. Initial model loading may require a download. Temporary uploads are stored relative to the backend working directory and removed after ingestion.
+
+Initialization, retriever creation and query failures return unavailable context with an empty source list. This fallback does not invent citations. There is no OCR pipeline for scanned documents. See [ingestion](backend/app/tools/rag/pdf_parser.py) and [retrieval](backend/app/tools/rag/retriever.py).
+
+## Financial data collection and validation
+
+[Market data](backend/app/tools/finance/market_data.py) normalizes yfinance company information. The active finance node propagates market capitalization, forward/trailing P/E, profit margin, 52-week high/low, dividend yield and revenue growth.
+
+Records must be dictionaries without an `error` key and contain at least one nonmissing required metric. Present metrics must be finite numeric values; booleans and malformed values are rejected. Missing values remain `None`; valid zero and negative values are preserved. Validation checks representation, not financial correctness or fiscal-period alignment.
+
+Explicit tickers take priority and are uppercased; exchange suffixes are preserved. Separate historical-price, financial-statement, moving-average, year-over-year growth and ratio helpers exist, but are not called by the active research graph.
+
+## LLM orchestration and tool calling
+
+The active client is [GeminiLLMClientRotator](backend/app/agents/shared/llm.py), using `gemini-2.5-flash`, temperature 0.2 and a configured maximum of 8,192 output tokens. A successful full graph normally makes three LLM invocations: structured routing, analysis and reporting. Retries may increase provider calls.
+
+Up to six configured keys are tried sequentially. Quota errors mark a key unavailable temporarily; if all are unavailable, the client waits for the earliest reset. Attempts are bounded by three times the key count. Non-quota errors propagate to the calling node.
+
+Tool execution is explicitly implemented in Python, not an autonomous model-selected tool loop. Tavily searches use `asyncio.gather` and retry handling. The `stream_fast_research` service is not wired to an API endpoint; the active API returns a single JSON response. Streamlit progress labels are elapsed-time estimates, not streamed graph events.
+
+## Technology stack
+
+| Area | Implementation |
 |---|---|
-| Streamlit 1.32 | Chat UI with sidebar controls and `st.session_state` history |
-| Requests | HTTP client to call the FastAPI backend |
+| API and schemas | FastAPI, Uvicorn, Pydantic, pydantic-settings |
+| Workflow and messages | LangGraph, LangChain Core |
+| Active LLM | Gemini via langchain-google-genai |
+| External data | Tavily, yfinance |
+| PDF retrieval | PyMuPDF, LangChain text splitters, HuggingFace embeddings, Chroma |
+| Financial calculations | pandas |
+| UI | Streamlit, requests |
+| Verification | Pytest, HTTPX, unittest.mock, psutil |
 
-### AI & Embeddings
+Some listed dependencies and alternative service wrappers are not used by the active graph. In particular, installing `langchain-openai` does not mean this workflow uses OpenAI.
 
-| Technology | Purpose |
-|---|---|
-| Gemini 2.5 Flash (`gemini-2.5-flash`) | All LLM inference — planning, reflection, analysis, reporting |
-| `all-MiniLM-L6-v2` (HuggingFace) | Local sentence embeddings for RAG document chunks |
-| ChromaDB | Local vector store for PDF-ingested financial documents |
+## Repository structure
 
-### Dev Tooling
-
-| Technology | Purpose |
-|---|---|
-| python-dotenv | Local `.env` loading for development |
-| logging | Structured INFO/ERROR logs throughout all agent nodes |
-| asyncio | Concurrent search execution inside `researcher_node` and `fast_research` |
-
----
-
-## 🏗️ Architecture / How It Works
-
-```
-User Query (via Streamlit or REST)
-         │
-         ▼
-┌─────────────────────────────────────────────────────────┐
-│                  FastAPI Backend                         │
-│  POST /api/v1/research/  →  run_fast_research()          │
-│         OR                                               │
-│  LangGraph Graph  →  create_research_graph()             │
-└───────────────────────────┬─────────────────────────────┘
-                            │
-          ┌─────────────────▼──────────────────┐
-          │       LangGraph StateGraph          │
-          │  (ResearchState typed dict)          │
-          └─────────────────────────────────────┘
-                            │
-               ┌────────────▼────────────┐
-               │  1. router_node          │  ← Gemini: SectorClassification
-               │  (Rejected → END)        │
-               └────────────┬────────────┘
-                            │ finance query
-               ┌────────────▼────────────┐
-               │  2. planner_node         │  ← Gemini: ResearchPlan
-               └────────────┬────────────┘
-                            │
-               ┌────────────▼────────────┐
-               │  3. researcher_node      │  ← Tavily: 3 concurrent searches
-               └────────────┬────────────┘
-                            │
-               ┌────────────▼────────────┐
-               │  4. reflection_node      │  ← Gemini: ReflectionOutput
-               │  (loop back if gaps      │    confidence < 1.0 AND iter < 1
-               │   OR proceed to finance) │
-               └────────────┬────────────┘
-                            │ is_sufficient OR iter >= 1
-               ┌────────────▼────────────┐
-               │  5. finance_node         │  ← yfinance: price, ratios, SMAs,
-               │                          │    YoY revenue growth
-               └────────────┬────────────┘
-                            │
-               ┌────────────▼────────────┐
-               │  6. analyst_node         │  ← Gemini: cross-reference memo
-               └────────────┬────────────┘
-                            │
-               ┌────────────▼────────────┐
-               │  7. reporter_node        │  ← Gemini: 10-section Markdown report
-               └────────────┬────────────┘
-                            │
-                      final_report string
-                            │
-               ┌────────────▼────────────┐
-               │  ResearchResponse JSON   │
-               │  → Streamlit renders     │
-               │    Markdown in chat      │
-               └─────────────────────────┘
+```text
+backend/
+  app/
+    main.py                 FastAPI application
+    api/routes/             Health, research and documents
+    agents/nodes/           Router, finance and analyst
+    agents/reporter/        Report generation
+    agents/shared/          Gemini client and key rotation
+    graph/                  Graph definition and node registry
+    state/                  Active ResearchState
+    tools/finance/          Data adapters and calculations
+    tools/rag/              PDF ingestion, embeddings and retrieval
+    tools/search/           Tavily adapter
+    services/               Alternative/legacy helpers
+    core/                   Settings
+    models/                 Request/response schemas
+  requirements.txt
+  .env.example
+frontend/app.py             Current Streamlit client
+benchmarks/                 Offline suite, evaluation dataset and load runner
+  evidence/                 Historical benchmark artifacts
+  README.md                 Detailed benchmark methodology
+evidence/                   Reliability baseline and final logs/XML
+BUG_FIX_REPORT.md            Defects, fixes and commit history
+BENCHMARK_REPORT.md          Current reliability results
+AGENTS.md                   Repository contributor instructions
 ```
 
-**Parallel fast path:** `run_fast_research()` in `services/fast_research.py` is the production path used by the `/api/v1/research/` route. It makes exactly 2 Gemini calls (brainstorm + master analyst) and 4 concurrent Tavily searches, bypassing the full LangGraph graph for speed.
+## Installation
 
-**Key rotation flow:** Every `ainvoke` or `ainvoke_structured` call on `gemini_client` goes through `GeminiLLMClientRotator._get_next_client()`, which scans the in-memory `_exhausted_until` dict and instantly picks the first available key. On a `429`, the key is marked exhausted using the delay extracted from the error message itself (via regex on `retry_in: Xs`).
+Use an isolated environment. Python 3.12 was used for the saved verification run. From the repository root, in PowerShell:
 
----
-
-## 📂 Folder Structure
-
-```
-Ai-orchestration-agent--main/
-│
-├── backend/
-│   ├── .env.example                  # Template for all required environment variables
-│   ├── requirements.txt              # All Python dependencies
-│   ├── frontend.py                   # Alternate Streamlit launcher from within backend/
-│   │
-│   ├── app/
-│   │   ├── main.py                   # FastAPI app factory; registers all routers
-│   │   ├── core/
-│   │   │   └── config.py             # Pydantic Settings — loads .env.dev into settings object
-│   │   │
-│   │   ├── models/
-│   │   │   └── schemas.py            # ResearchRequest, ResearchResponse, DocumentUploadResponse
-│   │   │
-│   │   ├── api/
-│   │   │   └── routes/
-│   │   │       ├── health.py         # GET /health/ — liveness probe
-│   │   │       ├── research.py       # POST /api/v1/research/ — main research trigger
-│   │   │       └── documents.py      # POST /api/v1/documents/upload — PDF ingestion
-│   │   │
-│   │   ├── graph/
-│   │   │   ├── workflow.py           # LangGraph StateGraph definition + compiled research_graph
-│   │   │   └── nodes.py              # Thin shim that re-exports all agent node callables
-│   │   │
-│   │   ├── state/
-│   │   │   └── research_state.py     # ResearchState TypedDict — single source of truth for graph state
-│   │   │
-│   │   ├── agents/
-│   │   │   ├── shared/
-│   │   │   │   └── llm.py            # GeminiLLMClientRotator singleton (gemini_client)
-│   │   │   ├── planner/
-│   │   │   │   └── planner.py        # planner_node — generates 8-task ResearchPlan
-│   │   │   ├── router/
-│   │   │   │   └── sector_router.py  # router_node — classifies sector or rejects query
-│   │   │   ├── researcher/
-│   │   │   │   ├── researcher.py     # researcher_node — concurrent Tavily search + synthesis
-│   │   │   │   └── reflection.py     # reflection_node — gap analysis + next query generation
-│   │   │   ├── reporter/
-│   │   │   │   └── reporter.py       # reporter_node — 10-section final report writer
-│   │   │   └── nodes/
-│   │   │       ├── finance.py        # finance_node — ticker extraction + yfinance data pull
-│   │   │       └── analyst.py        # analyst_node — qualitative vs quantitative cross-reference
-│   │   │
-│   │   ├── services/
-│   │   │   ├── fast_research.py      # 2-call fast pipeline (production path for /research/)
-│   │   │   ├── finance.py            # Helper finance service utilities
-│   │   │   ├── gemini.py             # Standalone Gemini service wrapper
-│   │   │   ├── tavily_search.py      # Tavily service wrapper
-│   │   │   └── vectordb.py           # Vector DB service helper
-│   │   │
-│   │   └── tools/
-│   │       ├── finance/
-│   │       │   ├── market_data.py    # get_company_info, get_historical_prices, get_financial_statements
-│   │       │   ├── calculations.py   # calculate_moving_averages (SMA50/200), calculate_yoy_growth
-│   │       │   └── ratios.py         # extract_key_ratios (PE, PEG, ROE, margins, EBITDA)
-│   │       ├── rag/
-│   │       │   ├── pdf_parser.py     # Parses + chunks PDF files for ingestion
-│   │       │   ├── embeddings.py     # Singleton all-MiniLM-L6-v2 local embeddings
-│   │       │   ├── vectorstore.py    # ChromaDB singleton — persists to ./chroma_db/
-│   │       │   └── retriever.py      # RAG retriever over the vectorstore
-│   │       └── search/
-│   │           └── tavily_search.py  # TavilySearchTool wrapper with .search() method
-│   │
-│   └── test_*.py                     # 15+ test scripts covering graph, API, finance, RAG, Gemini
-│
-└── frontend/
-    └── app.py                        # Streamlit chat UI — connects to FastAPI backend
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt -r benchmarks/requirements-test.txt
+python -m pip check
 ```
 
----
+The test requirements also list runtime imports omitted from the backend manifest: `python-multipart`, `langchain-community`, `langchain-text-splitters`, `langchain-chroma` and `langchain-huggingface`. The local embedding integration also needs its `sentence-transformers` runtime:
 
-## ⚙️ Installation & Setup
-
-### 1. Prerequisites
-- Python 3.11+
-- A [Google AI Studio](https://aistudio.google.com/) account (free tier works; up to 6 API keys supported)
-- A [Tavily](https://tavily.com/) API key (free tier: 1,000 searches/month)
-
-### 2. Clone the Repository
-```bash
-git clone https://github.com/your-username/Ai-orchestration-agent.git
-cd Ai-orchestration-agent
+```powershell
+python -m pip install sentence-transformers
+python -m pip check
 ```
 
-### 3. Install Backend Dependencies
-```bash
+Dependency ranges are not a reproducible lock. A fresh installation was not executed during this documentation update. Resolve conflicts in the isolated environment before starting the application. The saved tests used FastAPI 0.115.0 with a benchmark-local Starlette 0.38.6 overlay, because the shared environment's Starlette version was incompatible. That overlay is used by the test harness, not the live application. See [benchmark setup](benchmarks/README.md) and [recorded package versions](benchmarks/evidence/requirements-lock.txt).
+
+## Environment variable configuration
+
+Create `backend/.env.dev` using [backend/.env.example](backend/.env.example) as a template. Do not overwrite an existing configuration. Replace placeholders locally and remove unused optional key entries; a literal placeholder is still treated as a configured key.
+
+```dotenv
+GOOGLE_API_KEY=<your-google-api-key>
+TAVILY_API_KEY=<your-tavily-api-key>
+# Optional additional keys: GOOGLE_API_KEY_2 through GOOGLE_API_KEY_6
+APP_NAME=Financial Deep Research Agent
+ENVIRONMENT=development
+LOG_LEVEL=info
+```
+
+The live application requires at least one Google key and a Tavily key at import/startup. Settings load `.env.dev` relative to the working directory; process environment variables can also supply values. `APP_NAME` changes the API title; `ENVIRONMENT` and `LOG_LEVEL` are settings fields, not a complete deployment or logging configuration. Model name and Chroma location are defined in code rather than environment variables. Never commit real credentials.
+
+## Application startup
+
+Backend terminal, from the repository root with the environment activated:
+
+```powershell
 cd backend
-pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
-> **Note:** `pydantic` is pinned at `2.6.3` in `requirements.txt`; the `>=2.9.0` line is overridden. If you encounter Pydantic version conflicts, install with `pip install pydantic==2.6.3 --force-reinstall`.
+Frontend terminal, from the repository root with the same environment activated:
 
-### 4. Configure Environment Variables
-```bash
-cp .env.example .env.dev
+```powershell
+python -m streamlit run frontend/app.py
 ```
 
-Open `.env.dev` and fill in your keys (see [Environment Variables](#-environment-variables) below).
+The current frontend targets `http://127.0.0.1:8001`. API documentation is available at `http://127.0.0.1:8001/docs`; health is at `/health/`. Frontend research requests have a 300-second client timeout; this is not a backend cancellation guarantee.
 
-### 5. Run the Backend
-```bash
-# From within the backend/ directory
-uvicorn app.main:app --reload --port 8001
-```
+## API endpoints
 
-The API will be available at `http://127.0.0.1:8001`. Visit `http://127.0.0.1:8001/docs` for the interactive Swagger UI.
-
-### 6. Run the Frontend
-```bash
-# In a separate terminal, from the project root
-streamlit run frontend/app.py
-```
-
-The Streamlit UI will open at `http://localhost:8501`.
-
-### 7. Verify the Connection
-The Streamlit sidebar displays a green **✅ Backend: Online** badge when the FastAPI health endpoint responds successfully.
-
----
-
-## 🔑 Environment Variables
-
-All variables are loaded from `backend/.env.dev` via `pydantic-settings`.
-
-| Variable | Description | Example |
+| Method | Path | Behavior |
 |---|---|---|
-| `GOOGLE_API_KEY` | Primary Gemini API key (Key 1 — always tried first) | `AIzaSy...` |
-| `GOOGLE_API_KEY_2` | Fallback Gemini key — used when Key 1 hits quota | `AIzaSy...` |
-| `GOOGLE_API_KEY_3` | Third Gemini key in the rotation pool | `AIzaSy...` |
-| `GOOGLE_API_KEY_4` | Fourth Gemini key | `AIzaSy...` |
-| `GOOGLE_API_KEY_5` | Fifth Gemini key | `AIzaSy...` |
-| `GOOGLE_API_KEY_6` | Sixth Gemini key (max rotation depth) | `AIzaSy...` |
-| `TAVILY_API_KEY` | Tavily web search API key | `tvly-...` |
-| `ENVIRONMENT` | App environment flag | `development` |
-| `LOG_LEVEL` | Python logging verbosity | `info` |
+| GET | `/` | Welcome message |
+| GET | `/health/` | Static health response; does not verify external providers |
+| POST | `/api/v1/research/` | Run the graph and validate the report |
+| POST | `/api/v1/documents/upload` | Multipart PDF upload with `ticker` and `file` |
+| POST | `/api/v1/documents/reset` | Delete/reset the local collection; destructive |
 
-> You only need `GOOGLE_API_KEY` and `TAVILY_API_KEY` to get started. Additional `GOOGLE_API_KEY_*` entries increase throughput on free-tier quotas.
+### Research
 
----
-
-## 🧪 Usage
-
-### Via the Streamlit Chat UI
-
-1. Open `http://localhost:8501`
-2. (Optional) Enter a stock ticker in the sidebar (e.g., `AAPL`, `HDFCBANK.NS`). Leave blank to let the AI auto-detect it from your query.
-3. Type a financial query in the chat input, for example:
-   - `"Provide a comprehensive analysis of Infosys's position in the IT services market"`
-   - `"What is the investment outlook for Tesla in 2025?"`
-   - `"Analyze HDFC silver ETF"`
-4. Wait 30–90 seconds (longer on free API tier) while the pipeline runs. A status indicator shows `Planner → Researcher → Analyst → Reporter`.
-5. The 10-section Markdown report renders inline in the chat.
-
-### Via the RAG Knowledge Base (PDF Upload)
-1. In the sidebar, upload a PDF Annual Report or 10-K.
-2. Enter the stock ticker in the ticker field (required for metadata tagging in ChromaDB).
-3. Click **Ingest into Local Vector DB** — the system chunks the PDF, embeds it with `all-MiniLM-L6-v2`, and stores it in `backend/chroma_db/`.
-4. Subsequent research queries can use this document as a retrieval source (wired via `retrieved_documents` in `ResearchState`).
-
-### Via the REST API
-```bash
-curl -X POST "http://127.0.0.1:8001/api/v1/research/" \
-  -H "Content-Type: application/json" \
-  -d '{"query": "Analyze Apple competitive moat", "company_symbol": "AAPL"}'
+```powershell
+$body = @{ query = 'Analyze Apple financial performance and risks'; company_symbol = 'AAPL' } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8001/api/v1/research/' -ContentType 'application/json' -Body $body
 ```
 
-Response:
+`company_symbol` is optional. Queries are stripped, those shorter than five characters return an HTTP 200 error body, and those longer than 500 characters are truncated. Invalid request types or missing required fields return HTTP 422.
+
+Illustrative successful HTTP 200 response (placeholder text, not measured research):
+
 ```json
 {
-  "status": "completed",
-  "final_report": "# Apple Inc. - Comprehensive Research Report\n\n## 1. Executive Summary\n..."
+  "status": "success",
+  "final_report": "## 1. Executive Summary\n- Summary.\n## 2. Financial Metrics\n- Data not available.\n## 3. Competitive Position\n- Analysis.\n## 4. Key Risks\n- Risks.\n## 5. Opportunities & Outlook\n- Outlook.\n## 6. Sources\n- Source references."
 }
 ```
 
----
+Incomplete or failed reports return HTTP 502:
 
-## 📸 Screenshots / Demo
+```json
+{"status":"error","error":"Research did not produce a complete report."}
+```
 
-| View | Screenshot |
-|---|---|
-| Streamlit Chat Interface | *(add `screenshots/chat_ui.png`)* |
-| Research Report Output | *(add `screenshots/report_output.png`)* |
-| Sidebar – PDF Upload | *(add `screenshots/sidebar_upload.png`)* |
-| FastAPI Swagger Docs | *(add `screenshots/swagger_docs.png`)* |
+An uncaught graph exception instead returns HTTP 502 with `Research provider unavailable.` Non-finance queries terminate at the router but currently also fail API report validation and receive HTTP 502.
 
-> To capture: run the app, ask a query like "Analyze TSLA", and screenshot the rendered Markdown report.
+### Health and documents
 
----
+```powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:8001/health/'
+# Replace this path with a real PDF; curl.exe is the Windows curl executable.
+curl.exe -X POST 'http://127.0.0.1:8001/api/v1/documents/upload' -F 'ticker=AAPL' -F 'file=@C:/path/to/report.pdf'
+```
 
-## 🚧 Challenges & Learnings
+Health returns `{"status":"ok","message":"Service is healthy"}`. Upload success returns `status`, `filename`, uppercase `ticker`, `chunks_processed`, `time_taken` and `message`; counts and timings depend on the file. A non-`.pdf` filename returns HTTP 400 with `{"detail":"Only PDF files are supported."}`. Ingestion failures return HTTP 500. Zero extracted chunks may still produce an upload success response.
 
-**1. Free-Tier Rate Limits on Gemini Flash**
-The system makes 5–7 Gemini calls per full LangGraph pipeline run (router → planner → researcher synthesis → reflection → analyst → reporter). On free tier, `429 RESOURCE_EXHAUSTED` errors happen within 2–3 consecutive queries. The solution was `GeminiLLMClientRotator` — it reads the `retry_in: Xs` value embedded in the error string via regex and sets the exhaustion timer to exactly that duration plus a 5-second buffer, rather than a naive flat 60-second backoff. This eliminated most unnecessary wait time.
+Reset takes no body and returns `{"status":"success","message":"Vector DB reset complete"}` on success. It can remove all locally ingested documents; no automatic reset is needed for tests.
 
-**2. Infinite Research Loop Risk**
-The initial LangGraph reflection loop design had no hard ceiling, meaning a low-confidence reflection could spin indefinitely if Tavily searches kept returning shallow results. The fix in `workflow.py` (`route_after_reflection`) caps `iteration_count >= 1`, forcing the graph to proceed to the finance node after at most one researcher-reflection cycle. This is documented inline as `# PERFORMANCE FIX`.
+## Testing instructions
 
-**3. Gemini Structured Output Content Blocks**
-`ChatGoogleGenerativeAI.ainvoke()` returns a `BaseMessage` whose `.content` field can be either a plain string or a list of content dicts (e.g., `[{"type": "text", "text": "..."}]`). Several agent nodes (`researcher.py`, `analyst.py`) include explicit list-flattening guards to handle both formats, preventing silent `AttributeError` crashes in production.
+Run from the repository root:
 
-**4. yfinance on Non-US Tickers**
-Indian exchange tickers (e.g., `HDFCBANK.NS`) require the `.NS` suffix for NSE or `.BO` for BSE. The ticker extraction LLM prompt does not currently enforce this suffix for Indian stocks, meaning `finance_node` may silently return empty data for Indian queries. The `get_company_info` and `extract_key_ratios` functions log the error but return empty dicts rather than raising, so the pipeline gracefully degrades to qualitative-only reports.
+```powershell
+python -m pytest -c benchmarks/pytest.ini benchmarks -q --tb=short
+# Optional new XML evidence, preserving the recorded final run:
+python -m pytest -c benchmarks/pytest.ini benchmarks -q --junitxml=evidence/local_pytest.xml
+```
 
-**5. ChromaDB Persistence Path Resolution**
-`VectorStoreManager` resolves `CHROMA_PERSIST_DIR` using `os.getcwd()` at import time, which means the resolved path depends on which directory Uvicorn is launched from. If Uvicorn is started from the project root rather than `backend/`, the `chroma_db/` directory ends up in the wrong location. This is a subtle operational footgun that surfaces only when re-ingesting documents across restarts.
+The suite exercises real routes, graph transitions and nodes while mocking external providers and vectorstore access. It blocks application network connections and does not modify the existing vector database. Legacy `backend/test_*.py` files include live smoke scripts and obsolete imports; do not use unscoped root-level collection as the offline test command.
 
----
+Optional synthetic-provider load measurement:
 
-## 🔮 Future Improvements
+```powershell
+python -m benchmarks.benchmark_research --mode mocked --requests 100 --output evidence/local_mock_benchmark.json
+```
 
-**1. Indian Ticker Auto-Suffix**
-Extend the `TickerExtraction` Pydantic schema in `finance_node` to include an `exchange` field, and append `.NS` or `.BO` automatically when the sector classification identifies Indian stocks. This directly addresses the silent yfinance data gaps for NIFTY/BSE-listed companies.
+This runs in-process ASGI at 1, 3, 5 and 10 concurrent clients. It does not measure live LLM throughput. Live mode requires explicit opt-in; consult [benchmark instructions](benchmarks/README.md) before using billable providers. High-concurrency live testing requires approval.
 
-**2. RAG Integration into the Research Graph**
-`ResearchState` already includes a `retrieved_documents` field annotated for accumulation, but no node currently reads from ChromaDB during graph execution. Wiring `tools/rag/retriever.py` into `researcher_node` would allow uploaded 10-Ks to supplement Tavily search results.
+## Reliability benchmark results
 
-**3. Streaming Report Output**
-The current frontend polls a single blocking `requests.post()` with a 300-second timeout. Replacing `gemini_client.ainvoke()` in `reporter_node` with `astream()` and adding a FastAPI `StreamingResponse` endpoint would allow the Streamlit UI to display the report token-by-token, dramatically improving perceived latency.
+Recorded after the reliability fixes on 29 November 2026:
 
-**4. LangGraph Persistence / Checkpointing**
-LangGraph supports checkpointing via `SqliteSaver` or `PostgresSaver`. Adding a checkpointer to `create_research_graph()` would allow interrupted pipelines to resume from the last completed node rather than restarting from scratch — useful for multi-step queries on slow API tiers.
+| Metric | Before | After |
+|---|---:|---:|
+| Passing tests | 53 | 78 |
+| Expected failures | 7 | 0 |
+| Unexpected failures | 0 | 0 |
+| Errors | 0 | 0 |
+| Additional regression cases | 0 | 18 |
 
-**5. OpenAI / Other LLM Backends**
-`langchain-openai` is already in `requirements.txt` and `AgentState` in `state.py` references a generic `messages` field. Abstracting `gemini_client` behind a `BaseLLMClient` interface would enable swapping to GPT-4o or Claude with a single config change.
+**Offline automated test pass rate: 100% (78/78).** No final skips or unexpected passes were recorded. The latest publication verification log reports **86.10 seconds**; its XML suite duration is **86.087 seconds** (before rounding). The earlier reliability run reported 117.58 seconds; that earlier evidence remains in Git history. These are test-suite durations, not research latency measurements.
 
-**6. Structured Report Export**
-The `final_report` is currently a raw Markdown string. Adding a `/api/v1/research/export` endpoint that converts the Markdown to PDF using `weasyprint` or `reportlab` would produce shareable investor-grade documents without copy-pasting from the chat UI.
+Evidence: [baseline log](evidence/baseline_pytest.log), [final log](evidence/final_pytest.log), [final XML](evidence/final_pytest.xml), [current benchmark report](BENCHMARK_REPORT.md), [bug fix report](BUG_FIX_REPORT.md).
 
-**7. Test Coverage with Async Fixtures**
-The 15+ test files in `backend/` are standalone scripts rather than a proper `pytest` suite. Migrating them to `pytest-asyncio` with shared fixtures for `gemini_client` mocking and `test_client` from FastAPI's `TestClient` would enable CI integration and faster local development feedback.
+The [historical mocked-provider benchmark](benchmarks/BENCHMARK_REPORT.md) predates the fixes. Its throughput and latency are not results for the revised implementation. Live-provider performance, financial accuracy, citation factual validity and real retrieval quality were not measured by the final offline run.
 
----
+## Reliability improvements
 
-## 🤝 Contributing
+1. Reject missing or structurally incomplete reports instead of reporting false success.
+2. Handle provider authentication failures without successful research responses; redact provider error details in the updated LLM/research paths.
+3. Propagate previously dropped financial metrics.
+4. Preserve zero and negative ratio values while retaining missing values as `None`.
+5. Reject error dictionaries and malformed financial metrics.
+6. Recover from vectorstore initialization and retrieval failures without invented sources.
+7. Preserve resolved exchange suffixes rather than assigning `.NS` from sector heuristics.
 
-1. Fork the repository and create a branch: `git checkout -b feat/your-feature`
-2. Make your changes; follow existing module patterns (each agent node is an `async def node(state: ResearchState) -> Dict[str, Any]`)
-3. Commit with conventional commits: `feat:`, `fix:`, `refactor:`, `docs:`
-4. Open a pull request with a description of what the change does and which agent node it affects
+Exact regression names, modified functions and commits are documented in [BUG_FIX_REPORT.md](BUG_FIX_REPORT.md).
 
-**Code style requirements:**
-- Python 3.11+ type hints throughout; Pydantic models for all LLM structured outputs
-- All LLM calls must go through `gemini_client` (the `GeminiLLMClientRotator` singleton) — never instantiate `ChatGoogleGenerativeAI` directly in agent nodes
-- Use `logger = logging.getLogger(__name__)` in every module; log at INFO for pipeline milestones, ERROR for exceptions
-- Agent node functions must be `async def` and return a partial `ResearchState` dict
+## Known limitations
 
-**Good first issues:**
-- Add `.NS`/`.BO` suffix detection for Indian tickers in `finance_node`
-- Fix `CHROMA_PERSIST_DIR` to use an absolute path relative to `__file__` instead of `os.getcwd()`
-- Add a `pytest` test for `GeminiLLMClientRotator` key rotation logic using mocked `ChatGoogleGenerativeAI` clients
+- Structural report validation does not verify factual accuracy, citation support or compliance with every prompt instruction. Reports are not guaranteed hallucination-free.
+- Analyst failures are represented as findings text and may still reach the reporter; financial and search failures can produce partial-data research.
+- Finance uses the explicit ticker when present, while RAG currently uses the router-extracted ticker. These can differ; `NONE` can also become a retrieval filter.
+- Synchronous yfinance/RAG calls run inside async nodes. Real concurrency and provider deadlines need further evaluation.
+- The API has no application authentication and uses permissive CORS. Upload paths, error disclosure in other adapters/routes and reset semantics need review before untrusted deployment. Credential-redaction tests do not constitute a repository-wide security audit.
+- Two warnings remain in the saved run: Starlette imports deprecated `multipart` instead of `python_multipart`; `PyMuPDFLoader` is imported from the deprecated `langchain-community` package.
+- Runtime dependency manifests are incomplete and not fully pinned. Local model downloads and provider availability affect startup and operation.
+- A 100% offline test pass rate does not guarantee production reliability or financial accuracy.
 
----
+## Future improvements
 
-## 📜 License
-
-MIT License
-
-Copyright (c) 2026
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+- Align explicit, resolved and retrieval tickers with independently verified exchange identifiers.
+- Introduce typed partial/failure outcomes and a distinct non-finance rejection response.
+- Consolidate and lock runtime dependencies; migrate deprecated imports.
+- Move blocking I/O off the event loop and add bounded provider deadlines/cancellation.
+- Harden upload handling, authentication, error disclosure and database-reset behavior.
+- Evaluate live reports against dated financial references and an annotated retrieval corpus.
+- Add budget-controlled live performance measurements and claim-level source verification.

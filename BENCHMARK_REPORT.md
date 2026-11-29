@@ -10,7 +10,7 @@
 | Unexpected passes | 0 | 0 |
 | Skips excluding baseline xfails | 0 | 0 |
 
-All seven original assertions now pass. Eighteen additional regression cases cover failure response status, report contents, credential redaction, financial value semantics, schema validation, RAG fallback and exchange symbol preservation. Final duration: 117.58 seconds; two dependency deprecation warnings remain.
+All seven original assertions now pass. Eighteen additional regression cases cover failure response status, report contents, credential redaction, financial value semantics, schema validation, RAG fallback and exchange symbol preservation. Latest publication verification duration: 86.10 seconds (XML: 86.087 seconds); two dependency deprecation warnings remain.
 
 See [BUG_FIX_REPORT.md](BUG_FIX_REPORT.md) for root causes, modified functions, commit history, reproduction commands and limitations. Raw evidence is in `evidence/`.
 

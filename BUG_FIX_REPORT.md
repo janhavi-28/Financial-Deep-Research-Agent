@@ -85,3 +85,7 @@ Ticker normalization now relies on explicit input or the router's exchange-quali
 69ddbeb fix: reject missing and incomplete research reports
 3c7e83a test: preserve existing reliability benchmark baseline
 ```
+
+## Publication verification
+
+The complete offline suite was rerun before publication: 78 passed, zero failures/errors/skips/xfails/xpasses, two known warnings, 86.10 seconds in the terminal log. XML suite duration: 86.087 seconds. Current final evidence files contain this run; earlier evidence is preserved in Git history. All original test assertions and eighteen additional regression cases were retained.

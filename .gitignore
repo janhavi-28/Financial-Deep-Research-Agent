@@ -48,3 +48,7 @@ temp_uploads/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local test caches and dependency overlays
+.pytest_cache/
+.deps/
