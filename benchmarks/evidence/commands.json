@@ -1,0 +1,19 @@
+[
+  {
+    "command": "python -m pytest -c benchmarks/pytest.ini benchmarks --tb=short -q --junitxml=benchmarks/evidence/pytest.xml",
+    "exit_code": 0,
+    "result": "53 passed, 7 xfailed, 2 warnings",
+    "stdout_stderr": "pytest.log"
+  },
+  {
+    "command": "python -m benchmarks.benchmark_research --mode mocked --requests 100",
+    "stdout_stderr": "benchmark.log",
+    "result_artifact": "../benchmark_results.json",
+    "exit_code": 0
+  },
+  {
+    "command": "python -m pip install --no-deps --target benchmarks/.deps starlette==0.38.6",
+    "result": "Workspace-local Starlette installed; verified through benchmark package metadata",
+    "stdout_stderr": "dependency-install-retry.log"
+  }
+]

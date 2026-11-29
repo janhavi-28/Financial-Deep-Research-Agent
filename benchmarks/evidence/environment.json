@@ -1,0 +1,8 @@
+{
+  "python": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
+  "global_fastapi": "0.115.0",
+  "global_starlette": "1.10.0",
+  "benchmark_overlay_starlette": "0.38.6",
+  "installed_test_dependencies": "Starlette only, workspace-local; other packages preinstalled",
+  "production_code_changed": false
+}

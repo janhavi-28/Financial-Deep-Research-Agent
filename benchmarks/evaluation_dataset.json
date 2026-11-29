@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "notes": "Curated ticker expectations, not live-verified exchange membership. No invented financial ground truth. Only Apple historical references below are sourced. Mock tests establish contracts, not identification accuracy. Review tickers before live evaluation.",
+  "questions": [
+    {
+      "id": "Q01",
+      "market": "US",
+      "company": "Apple",
+      "expected_ticker": "AAPL",
+      "query": "Analyze Apple in the US market: revenue growth and fiscal period. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [
+        "apple_sales_2024",
+        "apple_sales_2023"
+      ],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q02",
+      "market": "US",
+      "company": "Microsoft",
+      "expected_ticker": "MSFT",
+      "query": "Analyze Microsoft in the US market: profitability and margins. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q03",
+      "market": "US",
+      "company": "Amazon",
+      "expected_ticker": "AMZN",
+      "query": "Analyze Amazon in the US market: competitive position. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q04",
+      "market": "US",
+      "company": "Alphabet",
+      "expected_ticker": "GOOGL",
+      "query": "Analyze Alphabet in the US market: valuation and missing metrics. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q05",
+      "market": "US",
+      "company": "Meta Platforms",
+      "expected_ticker": "META",
+      "query": "Analyze Meta Platforms in the US market: risks and opportunities. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q06",
+      "market": "US",
+      "company": "NVIDIA",
+      "expected_ticker": "NVDA",
+      "query": "Analyze NVIDIA in the US market: revenue growth and fiscal period. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q07",
+      "market": "US",
+      "company": "Tesla",
+      "expected_ticker": "TSLA",
+      "query": "Analyze Tesla in the US market: profitability and margins. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q08",
+      "market": "US",
+      "company": "JPMorgan Chase",
+      "expected_ticker": "JPM",
+      "query": "Analyze JPMorgan Chase in the US market: competitive position. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q09",
+      "market": "US",
+      "company": "Walmart",
+      "expected_ticker": "WMT",
+      "query": "Analyze Walmart in the US market: valuation and missing metrics. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q10",
+      "market": "US",
+      "company": "Coca-Cola",
+      "expected_ticker": "KO",
+      "query": "Analyze Coca-Cola in the US market: risks and opportunities. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q11",
+      "market": "India",
+      "company": "Reliance Industries",
+      "expected_ticker": "RELIANCE.NS",
+      "query": "Analyze Reliance Industries in the India market: revenue growth and fiscal period. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q12",
+      "market": "India",
+      "company": "Tata Consultancy Services",
+      "expected_ticker": "TCS.NS",
+      "query": "Analyze Tata Consultancy Services in the India market: profitability and margins. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q13",
+      "market": "India",
+      "company": "Infosys",
+      "expected_ticker": "INFY.NS",
+      "query": "Analyze Infosys in the India market: competitive position. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q14",
+      "market": "India",
+      "company": "HDFC Bank",
+      "expected_ticker": "HDFCBANK.NS",
+      "query": "Analyze HDFC Bank in the India market: valuation and missing metrics. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q15",
+      "market": "India",
+      "company": "ICICI Bank",
+      "expected_ticker": "ICICIBANK.NS",
+      "query": "Analyze ICICI Bank in the India market: risks and opportunities. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q16",
+      "market": "India",
+      "company": "State Bank of India",
+      "expected_ticker": "SBIN.NS",
+      "query": "Analyze State Bank of India in the India market: revenue growth and fiscal period. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q17",
+      "market": "India",
+      "company": "ITC",
+      "expected_ticker": "ITC.NS",
+      "query": "Analyze ITC in the India market: profitability and margins. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q18",
+      "market": "India",
+      "company": "Hindustan Unilever",
+      "expected_ticker": "HINDUNILVR.NS",
+      "query": "Analyze Hindustan Unilever in the India market: competitive position. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q19",
+      "market": "India",
+      "company": "Bharti Airtel",
+      "expected_ticker": "BHARTIARTL.NS",
+      "query": "Analyze Bharti Airtel in the India market: valuation and missing metrics. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    },
+    {
+      "id": "Q20",
+      "market": "India",
+      "company": "Maruti Suzuki",
+      "expected_ticker": "MARUTI.NS",
+      "query": "Analyze Maruti Suzuki in the India market: risks and opportunities. Cite sources and identify the stock ticker.",
+      "financial_reference_ids": [],
+      "evaluation_status": "not_run_live"
+    }
+  ],
+  "financial_references": [
+    {
+      "id": "apple_sales_2024",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "metric": "Total Revenue",
+      "period": "FY2024",
+      "period_end": "2024-09-28",
+      "value": 391035,
+      "unit": "million",
+      "currency": "USD",
+      "absolute_tolerance": 0,
+      "source_url": "https://www.apple.com/newsroom/pdfs/fy2024-q4/FY24_Q4_Consolidated_Financial_Statements.pdf",
+      "source_locator": "Consolidated Statements of Operations, Total net sales, twelve months ended columns",
+      "publication_date": "2024-10-31",
+      "verified_on": "2026-11-21"
+    },
+    {
+      "id": "apple_sales_2023",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "metric": "Total Revenue",
+      "period": "FY2023",
+      "period_end": "2023-09-30",
+      "value": 383285,
+      "unit": "million",
+      "currency": "USD",
+      "absolute_tolerance": 0,
+      "source_url": "https://www.apple.com/newsroom/pdfs/fy2024-q4/FY24_Q4_Consolidated_Financial_Statements.pdf",
+      "source_locator": "Consolidated Statements of Operations, Total net sales, twelve months ended columns",
+      "publication_date": "2024-10-31",
+      "verified_on": "2026-11-21"
+    }
+  ]
+}

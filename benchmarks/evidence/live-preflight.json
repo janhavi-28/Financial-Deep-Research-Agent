@@ -1,0 +1,9 @@
+{
+  "process_credentials_present": {
+    "GOOGLE_API_KEY": true,
+    "TAVILY_API_KEY": false
+  },
+  "root_env_dev_exists": false,
+  "backend_env_dev_exists": true,
+  "live_requests_executed": 0
+}
