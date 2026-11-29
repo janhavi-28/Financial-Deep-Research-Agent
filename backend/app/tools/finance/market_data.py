@@ -19,10 +19,11 @@ def get_company_info(ticker_symbol: str) -> Dict[str, Any]:
             "shortName": info.get("shortName", "Unknown"),
             "sector": info.get("sector", "Unknown"),
             "industry": info.get("industry", "Unknown"),
-            "currentPrice": info.get("currentPrice", 0.0),
-            "marketCap": info.get("marketCap", 0),
+            "currentPrice": info.get("currentPrice"),
+            "marketCap": info.get("marketCap"),
             "currency": info.get("currency", "USD"),
-            "description": info.get("longBusinessSummary", "")
+            "description": info.get("longBusinessSummary", ""),
+            **{key: info.get(key) for key in ("forwardPE", "trailingPE", "profitMargins", "fiftyTwoWeekHigh", "fiftyTwoWeekLow", "dividendYield", "revenueGrowth")}
         }
     except Exception as e:
         logger.error(f"Failed to retrieve company info for {ticker_symbol}: {e}")
